@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<modification>
+    <name>WebP Auto Converter</name>
+    <version>1.0</version>
+    <author>Roman olab</author>
+    <code>webp_auto_converter</code>
+    <description>Automatically converts images to WebP format with fallback</description>
+    <file path="catalog/model/tool/image.php">
+        <operation>
+            <search><![CDATA[if (!is_file(DIR_IMAGE . $image_new) || (filemtime(DIR_IMAGE . $image_old) > filemtime(DIR_IMAGE . $image_new))) {]]></search>
+            <add position="before"><![CDATA[
+                if (function_exists('imagewebp') && strtolower(pathinfo($image_old, PATHINFO_EXTENSION)) !== 'webp') {
+                    $webp_path = DIR_IMAGE . 'cache/cachew/' . substr($image_new, strlen('cache/')) . '.webp';
+                    if (!is_file($webp_path) || filemtime(DIR_IMAGE . $image_old) > filemtime($webp_path)) {
+                        if (!is_dir(dirname($webp_path))) { @mkdir(dirname($webp_path), 0755, true); }
+                        $image_webp = new Image(DIR_IMAGE . $image_old);
+                        $image_webp->resize($width, $height);
+                        $image_webp->save($webp_path);
+                    }
+                }
+            ]]></add>
+        </operation>
+        <operation>
+            <search><![CDATA[
+		if ($this->request->server['HTTPS']) {]]></search>
+            <add position="before"><![CDATA[
+                if (function_exists('imagewebp') && strtolower(pathinfo($image_old, PATHINFO_EXTENSION)) !== 'webp') {
+                    $webp_new = 'cache/cachew/' . substr($image_new, strlen('cache/')) . '.webp';
+                    if (is_file(DIR_IMAGE . $webp_new)) {
+                        $image_new = $webp_new;
+                    }
+                }
+            ]]></add>
+        </operation>
+    </file>
+    <file path="system/library/response.php">
+        <operation>
+            <search><![CDATA[private function compress($data, $level = 0)]]></search>
+            <add position="before"><![CDATA[
+                private function webpFallback($output) {
+                    if (!function_exists('imagewebp')) { return $output; }
+                    if (!isset($_SERVER['HTTP_ACCEPT']) || strpos($_SERVER['HTTP_ACCEPT'], 'image/webp') !== false) { return $output; }
+                    if (defined('DIR_APPLICATION') && strpos(DIR_APPLICATION, 'admin') !== false) { return $output; }
+                    return preg_replace('#/image/cache/cachew/([^"\']+)\.(jpg|jpeg|png|gif)\.webp#i', '/image/cache/$1.$2', $output);
+                }
+            ]]></add>
+        </operation>
+        <operation>
+            <search><![CDATA[$output = $this->level ? $this->compress($this->output, $this->level) : $this->output;]]></search>
+            <add position="before"><![CDATA[
+                $this->output = $this->webpFallback($this->output);
+            ]]></add>
+        </operation>
+    </file>
+</modification>
