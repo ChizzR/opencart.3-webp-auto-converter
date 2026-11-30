@@ -4,7 +4,7 @@ Automatically converts product and category images to WebP format on the fly. Mo
 
 Tested on **OpenCart 3.0.5.0**. Compatible with all OpenCart 3.x versions - the patched search strings in `catalog/model/tool/image.php` and `system/library/response.php` are unchanged across all 3.x releases according to the GitHub repository history.
 
-** Published on https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48330 **
+**Published on [OpenCart Marketplace](https://www.opencart.com/index.php?route=marketplace/extension/info&extension_id=48330)**
 
 ---
 
